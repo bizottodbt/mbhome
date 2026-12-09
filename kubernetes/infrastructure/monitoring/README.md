@@ -127,12 +127,39 @@ keys: user-key, api-token
 
 Alert routing is intentionally simple:
 
-- `severity="critical"` -> Pushover priority `1`, repeated every hour while firing
-- `severity="warning"` -> Pushover priority `0`, repeated every four hours while firing
+- `severity="critical"` -> Pushover priority `1`, grouped after 30 seconds and
+  repeated every hour while firing
+- `severity="warning"` -> Pushover priority `0`, grouped for two minutes and
+  repeated every eight hours while firing
+- failed Kubernetes Jobs are grouped by namespace for six hours and repeated
+  only once per day; messages include the exact Job name
 - resolved alerts are sent so the phone shows recovery too
 - notifications are grouped by alert name plus the most useful target label
   (`node`, `pod`, or `persistentvolumeclaim`) so the phone message points to the
   thing to investigate instead of dumping the full Prometheus label set
+
+Prometheus keeps its normal scrape cadence. Increasing the global scrape
+interval to 10 or 15 minutes would delay outage detection and reduce dashboard
+resolution without addressing notification noise. Alertmanager timing and the
+lifecycle of failed Jobs are the appropriate controls.
+
+CronJobs managed by application repositories should also keep only a small
+amount of history and automatically remove finished Jobs. Add these fields to
+each CronJob, choosing a TTL long enough to inspect logs after a failure:
+
+```yaml
+spec:
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+```
+
+This does not hide a currently failing CronJob: its latest failed Job remains
+visible and alerting for up to 24 hours. Repeated historical failures no longer
+accumulate indefinitely. Fix the underlying failure before deleting old Jobs;
+deleting a failed Job clears its corresponding `KubeJobFailed` alert.
 
 Pushover emergency priority `2` is not used by default because it repeats until
 acknowledged. Add it later only for wake-me-up alerts such as a fully unavailable
