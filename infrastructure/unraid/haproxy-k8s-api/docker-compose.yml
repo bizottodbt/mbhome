@@ -1,6 +1,6 @@
 services:
   haproxy:
-    image: haproxy:3.4-alpine@sha256:c0afc4864dca9c68694cd1290433f0ee79b5c55be80f6745a165ffe373b9a564
+    image: haproxy:3.5-alpine@sha256:18fa3042158162bc4864a6bd2a2f21e39eb3f3bf612ecc0733c9727c05aff3ca
     container_name: haproxy
     restart: unless-stopped
     ports:
@@ -18,7 +18,7 @@ services:
       retries: 3
 
   certbot:
-    image: certbot/dns-cloudflare:latest@sha256:c45edb002b883da1a1235abb205dff474a7a1a459d878e8d5fdc7f9d83073aea
+    image: certbot/dns-cloudflare:latest@sha256:bdc6f1fc86e60a534cafb5720b507b1534445662b900e8265a1fb293bd5d97fc
     container_name: haproxy-certbot
     restart: unless-stopped
     environment:
@@ -37,7 +37,7 @@ services:
     command: ["/usr/local/bin/certbot-renew"]
 
   haproxy-cert-reloader:
-    image: docker:29-cli@sha256:018edbc908e08fcc9dbf029c812c34251e9b4719e6f71ca0e5eae2a987d014ca
+    image: docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
     container_name: haproxy-cert-reloader
     profiles:
       - auto-reload
